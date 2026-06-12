@@ -16,7 +16,10 @@ No third-party packages are required.
 ```bash
 python flashcard-tui.py example_flashcards.json
 python flashcard-tui.py example_flashcards.json --random
+python flashcard-tui.py exam-1
 ```
+
+Passing a directory recursively loads every `.json` file and combines the cards. Each card shows a section label based on its file path, like `chapter-1` or `section-1 / chapter-2`.
 
 ## Controls
 

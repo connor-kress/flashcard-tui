@@ -7,7 +7,15 @@ import textwrap
 from pathlib import Path
 
 
-def load_cards(path):
+def section_label(file_path, root=None):
+    path = Path(file_path)
+    if root is not None:
+        path = path.relative_to(root)
+
+    return " / ".join(path.with_suffix("").parts)
+
+
+def load_card_file(path, label):
     try:
         data = json.loads(Path(path).read_text(encoding="utf-8"))
     except FileNotFoundError:
@@ -31,12 +39,29 @@ def load_cards(path):
         if not isinstance(front, str) or not isinstance(back, str):
             raise SystemExit(f"Card {index} must have string 'front' and 'back' fields.")
 
-        cards.append({"front": front, "back": back})
+        cards.append({"front": front, "back": back, "section": label})
 
     if not cards:
         raise SystemExit("Card file must contain at least one card.")
 
     return cards
+
+
+def load_cards(path):
+    path = Path(path)
+
+    if path.is_dir():
+        json_files = sorted(path.rglob("*.json"))
+        if not json_files:
+            raise SystemExit(f"No JSON card files found in directory: {path}")
+
+        cards = []
+        for json_file in json_files:
+            cards.extend(load_card_file(json_file, section_label(json_file, path)))
+
+        return cards
+
+    return load_card_file(path, section_label(path))
 
 
 def draw_wrapped(stdscr, text, start_y, width):
@@ -85,7 +110,7 @@ def run_tui(stdscr, cards):
         stdscr.hline(1, 0, "-", width)
 
         side = "Back" if showing_back else "Front"
-        stdscr.addstr(3, 2, side, curses.A_BOLD)
+        stdscr.addstr(3, 2, f"{side} | {cards[index]['section']}", curses.A_BOLD)
         draw_wrapped(stdscr, cards[index]["back" if showing_back else "front"], 5, width - 4)
 
         stdscr.refresh()
@@ -107,14 +132,14 @@ def run_tui(stdscr, cards):
 
 def parse_args(argv):
     parser = argparse.ArgumentParser(description="A simple terminal flashcard viewer.")
-    parser.add_argument("card_file", help="JSON file containing flashcards")
+    parser.add_argument("card_path", help="JSON file or directory containing flashcards")
     parser.add_argument("--random", action="store_true", help="show cards in random order")
     return parser.parse_args(argv)
 
 
 def main(argv=None):
     args = parse_args(argv or sys.argv[1:])
-    cards = load_cards(args.card_file)
+    cards = load_cards(args.card_path)
 
     if args.random:
         random.shuffle(cards)
