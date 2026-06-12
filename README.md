@@ -24,8 +24,8 @@ Passing a directory recursively loads every `.json` file and combines the cards.
 ## Controls
 
 - `Space` or `Enter`: flip card
-- `n` or `Right Arrow`: next card
-- `p` or `Left Arrow`: previous card
+- `l` or `Right Arrow`: next card
+- `h` or `Left Arrow`: previous card
 - `q`: quit
 
 ## Deck Format

@@ -103,7 +103,7 @@ def run_tui(stdscr, cards):
         menu = (
             f"Card {gone_through}/{len(cards)} | "
             f"Remaining: {remaining} | "
-            "Space/Enter: flip | n/Right: next | p/Left: previous | q: quit"
+            "Space/Enter: flip | l/Right: next | h/Left: previous | q: quit"
         )
 
         stdscr.addstr(0, 0, menu[: width - 1], curses.A_REVERSE)
@@ -120,11 +120,11 @@ def run_tui(stdscr, cards):
             return
         if key in (ord(" "), ord("\n"), curses.KEY_ENTER, 10, 13):
             showing_back = not showing_back
-        elif key in (ord("n"), ord("N"), curses.KEY_RIGHT):
+        elif key in (ord("l"), ord("L"), curses.KEY_RIGHT):
             if index < len(cards) - 1:
                 index += 1
                 showing_back = False
-        elif key in (ord("p"), ord("P"), curses.KEY_LEFT):
+        elif key in (ord("h"), ord("H"), curses.KEY_LEFT):
             if index > 0:
                 index -= 1
                 showing_back = False
