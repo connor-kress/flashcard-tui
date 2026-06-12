@@ -79,14 +79,30 @@ def draw_wrapped(stdscr, text, start_y, width):
         stdscr.addstr(height - 2, 2, "Text clipped; resize terminal to see more.", curses.A_DIM)
 
 
-def run_tui(stdscr, cards):
+def reinsert_card(queue, card, randomize):
+    if not randomize:
+        return queue + [card]
+
+    next_queue = queue[:]
+    insert_at = random.randint(1, len(next_queue)) if next_queue else 0
+    next_queue.insert(insert_at, card)
+    return next_queue
+
+
+def run_tui(stdscr, cards, randomize=False):
     curses.curs_set(0)
     stdscr.keypad(True)
 
-    index = 0
+    total_cards = len(cards)
+    history = [{"queue": cards[:], "misses": 0}]
     showing_back = False
 
     while True:
+        state = history[-1]
+        queue = state["queue"]
+        misses = state["misses"]
+        passes = total_cards - len(queue)
+
         stdscr.erase()
         height, width = stdscr.getmaxyx()
 
@@ -98,36 +114,50 @@ def run_tui(stdscr, cards):
                 return
             continue
 
-        gone_through = index + 1
-        remaining = len(cards) - gone_through
         menu = (
-            f"Card {gone_through}/{len(cards)} | "
-            f"Remaining: {remaining} | "
-            "Space/Enter: flip | l/Right: next | h/Left: previous | q: quit"
+            f"Passes/Remaining: {passes}/{len(queue)} | "
+            f"Misses: {misses} | "
+            "Space/Enter: flip | k/Up: correct | j/Down: wrong | l/Right: skip | h/Left: undo | q: quit"
         )
 
         stdscr.addstr(0, 0, menu[: width - 1], curses.A_REVERSE)
         stdscr.hline(1, 0, "-", width)
 
-        side = "Back" if showing_back else "Front"
-        stdscr.addstr(3, 2, f"{side} | {cards[index]['section']}", curses.A_BOLD)
-        draw_wrapped(stdscr, cards[index]["back" if showing_back else "front"], 5, width - 4)
+        if queue:
+            current_card = queue[0]
+            side = "Back" if showing_back else "Front"
+            stdscr.addstr(3, 2, f"{side} | {current_card['section']}", curses.A_BOLD)
+            draw_wrapped(stdscr, current_card["back" if showing_back else "front"], 5, width - 4)
+        else:
+            stdscr.addstr(3, 2, "Summary", curses.A_BOLD)
+            summary = (
+                f"Finished. Passes: {passes}. "
+                f"Misses: {misses}. Press h/Left to undo or q to quit."
+            )
+            draw_wrapped(stdscr, summary, 5, width - 4)
 
         stdscr.refresh()
         key = stdscr.getch()
 
         if key in (ord("q"), ord("Q")):
             return
-        if key in (ord(" "), ord("\n"), curses.KEY_ENTER, 10, 13):
+        if key in (ord("h"), ord("H"), curses.KEY_LEFT):
+            if len(history) > 1:
+                history.pop()
+                showing_back = False
+        elif not queue:
+            continue
+        elif key in (ord(" "), ord("\n"), curses.KEY_ENTER, 10, 13):
             showing_back = not showing_back
+        elif key in (ord("k"), ord("K"), curses.KEY_UP):
+            history.append({"queue": queue[1:], "misses": misses})
+            showing_back = False
+        elif key in (ord("j"), ord("J"), curses.KEY_DOWN):
+            history.append({"queue": reinsert_card(queue[1:], queue[0], randomize), "misses": misses + 1})
+            showing_back = False
         elif key in (ord("l"), ord("L"), curses.KEY_RIGHT):
-            if index < len(cards) - 1:
-                index += 1
-                showing_back = False
-        elif key in (ord("h"), ord("H"), curses.KEY_LEFT):
-            if index > 0:
-                index -= 1
-                showing_back = False
+            history.append({"queue": reinsert_card(queue[1:], queue[0], randomize), "misses": misses})
+            showing_back = False
 
 
 def parse_args(argv):
@@ -144,7 +174,7 @@ def main(argv=None):
     if args.random:
         random.shuffle(cards)
 
-    curses.wrapper(run_tui, cards)
+    curses.wrapper(run_tui, cards, args.random)
 
 
 if __name__ == "__main__":
