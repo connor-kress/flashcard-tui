@@ -1,0 +1,18 @@
+[
+  {
+    "front": "What is a Python virtual environment used for?",
+    "back": "It isolates a project's Python packages from the system Python installation."
+  },
+  {
+    "front": "Which built-in Python module powers this TUI?",
+    "back": "curses"
+  },
+  {
+    "front": "How do you run this deck in random order?",
+    "back": "python flashcard-tui example_flashcards.json --random"
+  },
+  {
+    "front": "What two fields does each flashcard object need?",
+    "back": "front and back"
+  }
+]
